@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regalito para Rubí</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #0b192c 0%, #030712 100%);
+      color: #e2e8f0;
+      font-family: "Courier New", Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      padding: 20px;
+    }
+
+    #sky {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .scene {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    .title {
+      font-size: clamp(1rem, 2.5vw, 1.35rem);
+      color: #ffd166;
+      text-shadow: 0 0 12px rgba(255, 209, 102, 0.5);
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    .tree-wrap {
+      display: inline-block;
+      padding: 18px 26px;
+      border-radius: 16px;
+      background: rgba(3, 7, 18, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    pre#tree {
+      margin: 0;
+      font-size: clamp(11px, 1.85vw, 18px);
+      line-height: 1.12;
+      font-weight: bold;
+      user-select: none;
+      white-space: pre;
+    }
+
+    .star   { color: #ffe066; text-shadow: 0 0 12px #ffd166, 0 0 24px #fca311; }
+    .leaf   { color: #2dc653; text-shadow: 0 0 4px rgba(45, 198, 83, 0.35); }
+    .leaf-d { color: #1a7431; }
+    .trunk  { color: #b07d4f; }
+    .snow   { color: #cbd5e1; }
+
+    .b-red    { color: #ff4d6d; text-shadow: 0 0 10px #ff4d6d; }
+    .b-gold   { color: #ffd166; text-shadow: 0 0 10px #ffd166; }
+    .b-blue   { color: #4cc9f0; text-shadow: 0 0 10px #4cc9f0; }
+    .b-purple { color: #c77dff; text-shadow: 0 0 10px #c77dff; }
+
+    .dim { opacity: 0.35; }
+
+    .gifts-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 14px;
+    }
+
+    .gift-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 8px;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .gift-btn:hover,
+    .gift-btn:focus-visible {
+      transform: translateY(-6px) scale(1.06);
+      filter: brightness(1.25);
+      outline: 1px dashed #ffd166;
+    }
+
+    .gift-btn pre {
+      margin: 0;
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(11px, 1.6vw, 15px);
+      line-height: 1.1;
+      font-weight: bold;
+      text-align: left;
+    }
+
+    .g-red  { color: #ff5964; text-shadow: 0 0 8px rgba(255, 89, 100, 0.5); }
+    .g-blue { color: #38bdf8; text-shadow: 0 0 8px rgba(56, 189, 248, 0.5); }
+    .g-gold { color: #facc15; text-shadow: 0 0 8px rgba(250, 204, 21, 0.5); }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      place-items: center;
+      background: rgba(2, 6, 23, 0.82);
+      padding: 20px;
+    }
+
+    .modal.open { display: grid; }
+
+    .modal-box {
+      background: #0f172a;
+      border: 2px solid #ffd166;
+      border-radius: 12px;
+      padding: 22px 26px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 0 30px rgba(255, 209, 102, 0.25);
+    }
+
+    .modal-box h2 {
+      margin: 0 0 10px;
+      color: #ffd166;
+      font-size: 1.2rem;
+    }
+
+    .modal-box p {
+      margin: 0 0 18px;
+      line-height: 1.5;
+      color: #f1f5f9;
+      font-size: 0.98rem;
+    }
+
+    .close-btn {
+      font-family: "Courier New", Courier, monospace;
+      font-weight: bold;
+      background: #ffd166;
+      color: #0f172a;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky"></canvas>
+
+  <main class="scene">
+    <div class="title">[FELIZ NAVIDAD, RUBÍ] — Haz clic en un regalo para abrirlo</div>
+
+    <div class="tree-wrap">
+      <pre id="tree" aria-label="Árbol de Navidad hecho con letras y números"></pre>
+      <div class="gifts-row" id="gifts"></div>
+    </div>
+  </main>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2 id="modalTitle"></h2>
+      <p id="modalMsg"></p>
+      <button class="close-btn" id="closeBtn" type="button">[ CERRAR ]</button>
+    </div>
+  </div>
+
+  <script>
+    const treeArt = [
+      "                     *                     ",
+      "                    ***                    ",
+      "                 *  ***  *                 ",
+      "                    ***                    ",
+      "                     *                     ",
+      "                     A                     ",
+      "                    A1A                    ",
+      "                   AV0VA                   ",
+      "                  A1MXM1A                  ",
+      "                 AVO7A7OVA                 ",
+      "                A1MXXXXX1MA                ",
+      "               AV7A0MMM0A7VA               ",
+      "              A1MXQ1AAA1QXM1A              ",
+      "             AV7A1MXXXXX1MA7VA             ",
+      "            A1MX07AV111VA70XM1A            ",
+      "           AV7A1MX@7AAA7@XM1A7VA           ",
+      "          A1MXO7AV1MXXXM1VA7OXM1A          ",
+      "         AV7A1MX87A1VAV1A78XM1A7VA         ",
+      "        A1MXQ7AV1MX07A70XM1VA7QXM1A        ",
+      "       AV7A1MX@7A1VXXXXX1VA7@XM1A7VA       ",
+      "      A1MX07AV1MX87A111A78XM1VA70XM1A      ",
+      "     AV7A1MXO7A1VXMXXXXXMXV1A7OXM1A7VA     ",
+      "    A1MX@7AV1MXQ7A1VAVAV1A7QXM1VA7@XM1A    ",
+      "   AV7A1MX87A1VXM07A171A70MXV1A78XM1A7VA   ",
+      "  A1MXO7AV1MX@7A1VXXXXXXXV1A7@XM1VA7OXM1A  ",
+      " AV7A1MXQ7A1VXM87A1V1A1V1A78MXV1A7QXM1A7VA ",
+      "A1MX07AV1MXO7A1VXM@7AAA7@MXV1A7OXM1VA70XM1A",
+      "==================HHHHHHH==================",
+      "                  HHHHHHH                  ",
+      "                  HHHHHHH                  ",
+      "                  HHHHHHH                  ",
+      "             .....HHHHHHH.....             "
+    ];
+
+    const sphereColors = ["b-red", "b-gold", "b-blue", "b-purple"];
+    const treeEl = document.getElementById("tree");
+
+    let html = "";
+    treeArt.forEach((line, row) => {
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === " ") {
+          html += " ";
+        } else if (row <= 4 && ch === "*") {
+          html += `<span class="star">${ch}</span>`;
+        } else if ("08OQ@".includes(ch)) {
+          const color = sphereColors[(row + i) % sphereColors.length];
+          html += `<span class="bulb ${color}">${ch}</span>`;
+        } else if (ch === "H") {
+          html += `<span class="trunk">${ch}</span>`;
+        } else if (ch === "=" || ch === ".") {
+          html += `<span class="snow">${ch}</span>`;
+        } else if ("17".includes(ch)) {
+          html += `<span class="leaf-d">${ch}</span>`;
+        } else {
+          html += `<span class="leaf">${ch}</span>`;
+        }
+      }
+      html += "\n";
+    });
+    treeEl.innerHTML = html;
+
+    const bulbs = document.querySelectorAll(".bulb");
+    setInterval(() => {
+      bulbs.forEach((b) => {
+        if (Math.random() > 0.72) b.classList.toggle("dim");
+      });
+    }, 450);
+
+    const regalos = [
+      {
+        clase: "g-red",
+        titulo: "Para Rubí",
+        mensaje: "¡¡¡RUBIIIIIIII SE TE QUIERE MUCHOOOOOOO, PASALO LINDOOOOOO!!!",
+        ascii: [
+          "   _\\|/_   ",
+          " +---H---+ ",
+          " | 2 H 0 | ",
+          " |===H===| ",
+          " | 2 H 6 | ",
+          " +---H---+ "
+        ].join("\n")
+      },
+      {
+        clase: "g-blue",
+        titulo: "UWU Pelicula",
+        mensaje: "TE COMPARTO UNA PELICULA QUE ES DE NAVIDAD JEJE -Alvin y las ardillas (2007)-",
+        ascii: [
+          "   _\\|/_   ",
+          " +---#---+ ",
+          " | R # U | ",
+          " |===#===| ",
+          " | B # I | ",
+          " +---#---+ "
+        ].join("\n")
+      },
+      {
+        clase: "g-gold",
+        titulo: "De: Cinthia  Para: La Mejor prima y ahora hermana",
+        mensaje: "TE DESEO FELICES FIESTAS nwn Y UN AÑO NUEVO ESPLENDIDO",
+        ascii: [
+          "   _\\|/_   ",
+          " +---I---+ ",
+          " | L I O | ",
+          " |===I===| ",
+          " | V I E | ",
+          " +---I---+ "
+        ].join("\n")
+      }
+    ];
+
+    const giftsContainer = document.getElementById("gifts");
+    const modal = document.getElementById("modal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalMsg = document.getElementById("modalMsg");
+    const closeBtn = document.getElementById("closeBtn");
+
+    regalos.forEach((r) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `gift-btn ${r.clase}`;
+      btn.innerHTML = `<pre>${r.ascii}</pre>`;
+      btn.addEventListener("click", () => {
+        modalTitle.textContent = r.titulo;
+        modalMsg.textContent = r.mensaje;
+        modal.classList.add("open");
+      });
+      giftsContainer.appendChild(btn);
+    });
+
+    closeBtn.addEventListener("click", () => modal.classList.remove("open"));
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.classList.remove("open");
+    });
+
+    const canvas = document.getElementById("sky");
+    const ctx = canvas.getContext("2d");
+    let width, height;
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const starChars = ["*", "+", "✦", "★", "x", "0"];
+    const starPalette = [
+      "#38bdf8",
+      "#60a5fa",
+      "#0ea5e9",
+      "#fde047",
+      "#facc15",
+      "#fbbf24"
+    ];
+
+    const fallingStars = Array.from({ length: 65 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      speedY: 0.7 + Math.random() * 1.8,
+      driftX: (Math.random() - 0.5) * 0.5,
+      size: 13 + Math.floor(Math.random() * 14),
+      char: starChars[Math.floor(Math.random() * starChars.length)],
+      color: starPalette[Math.floor(Math.random() * starPalette.length)],
+      alpha: 0.45 + Math.random() * 0.55
+    }));
+
+    function animateSky() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (const s of fallingStars) {
+        ctx.save();
+        ctx.globalAlpha = s.alpha;
+        ctx.font = `bold ${s.size}px "Courier New", monospace`;
+        ctx.fillStyle = s.color;
+        ctx.shadowColor = s.color;
+        ctx.shadowBlur = 10;
+        ctx.fillText(s.char, s.x, s.y);
+        ctx.restore();
+
+        s.y += s.speedY;
+        s.x += s.driftX;
+
+        if (s.y > height + 20) {
+          s.y = -20;
+          s.x = Math.random() * width;
+        }
+        if (s.x < -20) s.x = width + 20;
+        if (s.x > width + 20) s.x = -20;
+      }
+
+      requestAnimationFrame(animateSky);
+    }
+
+    animateSky();
+  </script>
+</body>
+</html>
